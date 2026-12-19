@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 7,
+  "revision": 8,
   "minSupportedVersion": "1.0.0",
   "userAgent": "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
   "trackingParams": [
@@ -128,7 +128,177 @@
       },
       "expiryParams": [],
       "downloadHeaders": {},
-      "attachCookies": false
+      "attachCookies": false,
+      "requestPlans": [
+        {
+          "id": "graphql-xl5p",
+          "requestUrlTemplate": "https://api.x.com/graphql/Xl5pC_lBk_gcO2ItU39DQw/TweetResultByRestId",
+          "requestQueryJson": {
+            "variables": {
+              "tweetId": "{postId}",
+              "withCommunity": false,
+              "includePromotedContent": false,
+              "withVoice": false
+            },
+            "features": {
+              "creator_subscriptions_tweet_preview_api_enabled": true,
+              "premium_content_api_read_enabled": false,
+              "communities_web_enable_tweet_community_results_fetch": true,
+              "c9s_tweet_anatomy_moderator_badge_enabled": true,
+              "responsive_web_grok_analyze_button_fetch_trends_enabled": false,
+              "responsive_web_grok_analyze_post_followups_enabled": false,
+              "responsive_web_jetfuel_frame": false,
+              "responsive_web_grok_share_attachment_enabled": true,
+              "articles_preview_enabled": true,
+              "responsive_web_edit_tweet_api_enabled": true,
+              "graphql_is_translatable_rweb_tweet_is_translatable_enabled": true,
+              "view_counts_everywhere_api_enabled": true,
+              "longform_notetweets_consumption_enabled": true,
+              "responsive_web_twitter_article_tweet_consumption_enabled": true,
+              "tweet_awards_web_tipping_enabled": false,
+              "responsive_web_grok_analysis_button_from_backend": true,
+              "creator_subscriptions_quote_tweet_preview_enabled": false,
+              "freedom_of_speech_not_reach_fetch_enabled": true,
+              "standardized_nudges_misinfo": true,
+              "tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled": true,
+              "rweb_video_timestamps_enabled": true,
+              "longform_notetweets_rich_text_read_enabled": true,
+              "longform_notetweets_inline_media_enabled": true,
+              "profile_label_improvements_pcf_label_in_post_enabled": true,
+              "rweb_tipjar_consumption_enabled": true,
+              "responsive_web_graphql_exclude_directive_enabled": true,
+              "verified_phone_label_enabled": false,
+              "responsive_web_grok_image_annotation_enabled": true,
+              "responsive_web_graphql_skip_user_profile_image_extensions_enabled": false,
+              "responsive_web_graphql_timeline_navigation_enabled": true,
+              "responsive_web_enhance_cards_enabled": false
+            }
+          },
+          "requestHeaders": {
+            "Accept": "application/json",
+            "Accept-Language": "en-US,en;q=0.9",
+            "Authorization": "Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA",
+            "x-twitter-active-user": "yes",
+            "x-twitter-client-language": "en"
+          },
+          "preflight": {
+            "verb": "POST",
+            "url": "https://api.x.com/1.1/guest/activate.json",
+            "headers": {
+              "Authorization": "Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA"
+            },
+            "tokenPaths": [
+              "guest_token"
+            ],
+            "tokenHeader": "x-guest-token",
+            "ttlSeconds": 3600,
+            "renewOnStatus": [
+              401,
+              403
+            ]
+          },
+          "extract": {
+            "kind": "json",
+            "itemRoots": [
+              "data.tweetResult.result.tweet",
+              "data.tweetResult.result"
+            ],
+            "emptyPostPaths": [
+              "data.tweetResult"
+            ],
+            "patterns": {
+              "variantSize": "/(\\d+)x(\\d+)/"
+            }
+          },
+          "fields": {
+            "typeName": [
+              "__typename"
+            ],
+            "postBody": [
+              "legacy"
+            ],
+            "postId": [
+              "legacy.id_str",
+              "rest_id"
+            ],
+            "postedAt": [
+              "legacy.created_at"
+            ],
+            "title": [
+              "note_tweet.note_tweet_results.result.text",
+              "legacy.full_text"
+            ],
+            "authorName": [
+              "core.user_results.result.core.name",
+              "core.user_results.result.legacy.name"
+            ],
+            "authorHandle": [
+              "core.user_results.result.core.screen_name",
+              "core.user_results.result.legacy.screen_name"
+            ],
+            "authorAvatar": [
+              "core.user_results.result.avatar.image_url",
+              "core.user_results.result.legacy.profile_image_url_https"
+            ],
+            "mediaList": [
+              "legacy.extended_entities.media"
+            ],
+            "mediaType": [
+              "type"
+            ],
+            "mediaCover": [
+              "media_url_https"
+            ],
+            "mediaWidth": [
+              "original_info.width"
+            ],
+            "mediaHeight": [
+              "original_info.height"
+            ],
+            "durationMs": [
+              "video_info.duration_millis"
+            ],
+            "variantList": [
+              "video_info.variants"
+            ],
+            "variantContentType": [
+              "content_type"
+            ],
+            "variantUrl": [
+              "url"
+            ],
+            "variantBitrate": [
+              "bitrate"
+            ]
+          },
+          "options": {
+            "videoMimeType": "video/mp4",
+            "imageMimeType": "image/jpeg",
+            "photoType": "photo",
+            "gifType": "animated_gif",
+            "allowedContentTypes": [
+              "video/mp4"
+            ],
+            "tombstoneTypes": [
+              "TweetTombstone",
+              "TweetUnavailable"
+            ]
+          }
+        },
+        {
+          "id": "graphql-y7sz",
+          "basedOn": "graphql-xl5p",
+          "requestUrlTemplate": "https://api.x.com/graphql/_y7SZqeOFfgEivILXIy3tQ/TweetResultByRestId"
+        },
+        {
+          "id": "graphql-5goh",
+          "basedOn": "graphql-xl5p",
+          "requestUrlTemplate": "https://api.x.com/graphql/5GOHgZe-8U2j5sVHQzEm9A/TweetResultByRestId"
+        },
+        {
+          "id": "syndication"
+        }
+      ]
     }
   }
 }

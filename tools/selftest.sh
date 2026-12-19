@@ -132,6 +132,22 @@ mutate "화이트리스트 밖 단축 링크 호스트" "호스트 화이트리�
 mutate "cleartext http URL" "URL 스킴" \
   "d['sources']['x']['requestUrlTemplate'] = 'http://cdn.syndication.twimg.com/x'"
 
+# requestPlans (app adr/024)
+mutate "plan 요청이 화이트리스트 밖" "요청 호스트 화이트리스트" \
+  "d['sources']['x']['requestPlans'][0]['requestUrlTemplate'] = 'https://evil.example.com/gql/{postId}'"
+
+mutate "preflight 가 화이트리스트 밖" "요청 호스트 화이트리스트" \
+  "d['sources']['x']['requestPlans'][0]['preflight']['url'] = 'https://evil.example.com/token'"
+
+mutate "plan basedOn 이 없는 plan" "requestPlans 구조" \
+  "d['sources']['x']['requestPlans'][1]['basedOn'] = 'nope'"
+
+mutate "plan id 중복" "requestPlans 구조" \
+  "d['sources']['x']['requestPlans'][1]['id'] = d['sources']['x']['requestPlans'][0]['id']"
+
+mutate "preflight tokenPaths 누락" "requestPlans 구조" \
+  "del d['sources']['x']['requestPlans'][0]['preflight']['tokenPaths']"
+
 echo
 echo "통과 $pass · 실패 $fail"
 [ "$fail" -eq 0 ] || exit 1

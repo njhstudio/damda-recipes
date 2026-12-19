@@ -396,6 +396,126 @@ def check_hosts(data: dict, whitelist_path: str, report: Report) -> None:
     report.ok("호스트 화이트리스트 (전부 번들 목록 안)")
 
 
+PLAN_KEYS = {
+    "id", "basedOn", "enabled", "requestUrlTemplate", "requestQueryJson",
+    "requestHeaders", "preflight", "extract", "fields", "options",
+    "expiryParams", "downloadHeaders", "attachCookies", "selfHeal",
+}
+
+
+def check_plans(data: dict, report: Report) -> None:
+    """sources.*.requestPlans 의 구조 (app adr/024).
+
+    앱은 구조가 깨진 레시피를 **통째로** 버리고 보존본·번들로 돌아간다
+    (docs/04 안전 규칙 1). 그러면 고치려고 올린 레시피가 아무것도 고치지 못한다.
+    """
+    problems = []
+    sources = data.get("sources")
+    if not isinstance(sources, dict):
+        return
+    seen_any = False
+    for name, source in sources.items():
+        if not isinstance(source, dict) or "requestPlans" not in source:
+            continue
+        seen_any = True
+        plans = source["requestPlans"]
+        where = f"sources.{name}.requestPlans"
+        if not isinstance(plans, list) or not plans:
+            problems.append(f"{where} 가 비어 있거나 목록이 아니다")
+            continue
+        ids: list[str] = []
+        for index, plan in enumerate(plans):
+            at = f"{where}[{index}]"
+            if not isinstance(plan, dict):
+                problems.append(f"{at} 가 객체가 아니다")
+                continue
+            plan_id = plan.get("id")
+            if not isinstance(plan_id, str) or not plan_id or plan_id in ids:
+                problems.append(f"{at}.id 가 없거나 중복")
+            based = plan.get("basedOn")
+            if based is not None and based not in ids:
+                problems.append(f"{at}.basedOn '{based}' 는 앞선 plan 이 아니다")
+            if isinstance(plan_id, str):
+                ids.append(plan_id)
+            unknown = sorted(set(plan) - PLAN_KEYS)
+            if unknown:
+                # 앱은 모르는 키를 무시한다. 오타면 의도한 교체가 일어나지 않는다.
+                report.warn(f"{at} 의 앱이 무시하는 키: {', '.join(unknown)}")
+            if "requestQueryJson" in plan and not isinstance(
+                plan["requestQueryJson"], dict
+            ):
+                problems.append(f"{at}.requestQueryJson 이 객체가 아니다")
+            pre = plan.get("preflight")
+            if pre is not None:
+                if not isinstance(pre, dict):
+                    problems.append(f"{at}.preflight 가 객체가 아니다")
+                    continue
+                if str(pre.get("verb", "POST")).upper() not in ("GET", "POST"):
+                    problems.append(f"{at}.preflight.verb 는 GET/POST 만")
+                if not isinstance(pre.get("url"), str):
+                    problems.append(f"{at}.preflight.url 이 없다")
+                paths = pre.get("tokenPaths")
+                if not isinstance(paths, list) or not paths:
+                    problems.append(f"{at}.preflight.tokenPaths 가 비어 있다")
+                if not isinstance(pre.get("tokenHeader"), str) or not pre.get(
+                    "tokenHeader"
+                ):
+                    problems.append(f"{at}.preflight.tokenHeader 가 없다")
+    if problems:
+        report.fail("requestPlans 구조", "; ".join(problems))
+        return
+    report.ok("requestPlans 구조" if seen_any else "requestPlans 구조 (없음)")
+
+
+def request_urls(data: dict) -> list[tuple[str, str]]:
+    """앱이 실제로 요청하는 URL 전부 — 요청 템플릿과 preflight. (경로, URL)."""
+    found: list[tuple[str, str]] = []
+    sources = data.get("sources")
+    if not isinstance(sources, dict):
+        return found
+    for name, source in sources.items():
+        if not isinstance(source, dict):
+            continue
+        blocks = [(f"sources.{name}", source)]
+        for index, plan in enumerate(source.get("requestPlans") or []):
+            if isinstance(plan, dict):
+                blocks.append((f"sources.{name}.requestPlans[{index}]", plan))
+        for where, block in blocks:
+            url = block.get("requestUrlTemplate")
+            if isinstance(url, str):
+                found.append((f"{where}.requestUrlTemplate", url))
+            pre = block.get("preflight")
+            if isinstance(pre, dict) and isinstance(pre.get("url"), str):
+                found.append((f"{where}.preflight.url", pre["url"]))
+    return found
+
+
+def check_request_hosts(data: dict, whitelist_path: str, report: Report) -> None:
+    """요청 URL 의 호스트가 번들 화이트리스트 안인가.
+
+    앱은 밖이면 요청하지 않고 UNSUPPORTED_SOURCE 로 끝난다 — 조용한 전면 장애다.
+    """
+    from urllib.parse import urlsplit
+
+    try:
+        whitelist = load_whitelist(whitelist_path)
+    except OSError:
+        return  # check_hosts 가 이미 잡았다.
+    outside = []
+    for where, url in request_urls(data):
+        host = urlsplit(re.sub(r"\{[A-Za-z]+\}", "x", url)).hostname or ""
+        if not host_allowed(host, whitelist):
+            outside.append(f"{where}: {host or url}")
+    if outside:
+        report.fail(
+            "요청 호스트 화이트리스트",
+            "번들 화이트리스트 밖 → 앱은 이 요청을 보내지 않는다 → "
+            + "; ".join(outside),
+        )
+        return
+    report.ok(f"요청 호스트 화이트리스트 ({len(request_urls(data))}개 URL)")
+
+
 def check_urls_https(data: dict, report: Report) -> None:
     """덤: 레시피 안의 URL 이 전부 https 인가. 앱이 cleartext 를 거절한다."""
     bad = [
@@ -437,6 +557,8 @@ def validate(path: str, previous_path: str | None, whitelist_path: str) -> Repor
     check_regexes(data, report)
     check_youtube(raw, report)
     check_hosts(data, whitelist_path, report)
+    check_plans(data, report)
+    check_request_hosts(data, whitelist_path, report)
     check_urls_https(data, report)
     return report
 
